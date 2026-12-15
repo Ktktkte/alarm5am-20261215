@@ -10,7 +10,12 @@ const repoEntryPath = join(scriptDir, "entry.txt");
 
 let line = FALLBACK_LINE;
 if (existsSync(repoEntryPath)) {
-  line = readFileSync(repoEntryPath, "utf8").replace(/\r?\n$/, "");
+  const fromRepo = readFileSync(repoEntryPath, "utf8").replace(/\r?\n$/, "");
+  // An empty or whitespace-only bundled file must not shadow the fallback:
+  // the gate rejects whitespace-only text, so only adopt a real line.
+  if (fromRepo.trim().length > 0) {
+    line = fromRepo;
+  }
 }
 
 const codePointCount = [...line].length;
@@ -29,7 +34,8 @@ if (
   process.exit(1);
 }
 
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+const envOutputDir = (process.env.MAKEFUN_OUTPUT_DIR || "").trim();
+const outputDir = envOutputDir.length > 0 ? envOutputDir : "/output";
 mkdirSync(outputDir, { recursive: true });
 writeFileSync(join(outputDir, "entry.txt"), line, "utf8");
 console.log(`Wrote entry.txt (${codePointCount} characters) to ${outputDir}`);
